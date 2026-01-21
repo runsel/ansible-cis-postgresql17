@@ -1,0 +1,194 @@
+---
+# tasks/section_5.yml
+# CIS PostgreSQL 17 Benchmark - SECTION 5: Connection and Login
+
+- name: "SECTION 5 | 5.1 | Do Not Specify Passwords in the Command Line"
+  block:
+    - name: "SECTION 5 | 5.1 | Check for passwords in running processes"
+      ansible.builtin.shell: |
+        ps -ef | grep -E 'psql.*password|PGPASSWORD' | grep -v grep || echo "No passwords found in process list (Good)"
+      register: process_passwords
+      changed_when: false
+
+    - name: "SECTION 5 | 5.1 | Check shell history for password usage"
+      ansible.builtin.shell: |
+        grep -l 'PGPASSWORD\|postgresql://.*:.*@' /home/*/.bash_history /root/.bash_history 2>/dev/null || echo "No passwords found in history files (Good)"
+      register: history_passwords
+      changed_when: false
+
+    - name: "SECTION 5 | 5.1 | REVIEW - Verify no passwords in command line"
+      ansible.builtin.debug:
+        msg:
+          - "### MANUAL REVIEW REQUIRED ###"
+          - "Ensure that no passwords are specified in command line arguments."
+          - ""
+          - "Current process check: {{ process_passwords.stdout }}"
+          - "Current history check: {{ history_passwords.stdout }}"
+          - ""
+          - "Recommendations:"
+          - "  - Use -W flag for password prompt"
+          - "  - Use .pgpass file with 0600 permissions"
+          - "  - Never use postgresql://user:PASSWORD@host URIs"
+  become: true
+  when: cis_postgresql_17_rule_5_1 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_5
+    - rule_5_1
+
+- name: "SECTION 5 | 5.2 | Ensure PostgreSQL is Bound to an IP Address"
+  block:
+    - name: "SECTION 5 | 5.2 | Set listen addresses"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_file }}"
+        regexp: '^#?listen_addresses\s*='
+        line: "listen_addresses = '{{ pg_listen_addresses }}'"
+      notify: restart-postgresql
+
+    - name: "SECTION 5 | 5.2 | Verify listen_addresses is set correctly"
+      ansible.builtin.shell: |
+        grep -E '^listen_addresses\s*=' {{ pg_conf_file }}
+      register: verify_listen_addresses
+      become_user: "{{ postgres_user }}"
+      changed_when: false
+      check_mode: no
+
+    - name: "SECTION 5 | 5.2 | Failing if listen_addresses is set to wildcard/public"
+      ansible.builtin.fail:
+        msg:
+          - "SECURITY WARNING: Listen addresses is set to a wildcard or public address, which is not recommended for security reasons."
+          - "Current setting: {{ verify_listen_addresses.stdout }}"
+          - "Please set listen_addresses to specific IP addresses/subnet or 'localhost' only."
+      when: "'*' in verify_listen_addresses.stdout or '0.0.0.0' in verify_listen_addresses.stdout"
+  become: true
+  when: cis_postgresql_17_rule_5_2 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_5
+    - rule_5_2
+
+- name: "SECTION 5 | 5.3 | Ensure login via local UNIX Domain Socket is configured correctly"
+  block:
+    - name: "SECTION 5 | 5.3 | Remove insecure local auth entries"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_hba_file }}"
+        regexp: '^local\s+all\s+all\s+(trust|password|md5)(\s|$)'
+        state: absent
+      notify: restart-postgresql
+
+    - name: "SECTION 5 | 5.3 | Ensure secure local auth entry exists"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_hba_file }}"
+        regexp: '^local\s+all\s+all\s+peer(\s|$)'
+        line: "local   all             all                                     peer"
+        state: present
+      notify: restart-postgresql
+  become: true
+  when: cis_postgresql_17_rule_5_3 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_5
+    - rule_5_3
+
+- name: "SECTION 5 | 5.4 | Ensure login via 'host' TCP/IP Socket is configured correctly"
+  block:
+    - name: "SECTION 5 | 5.4 | Remove current host auth entries"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_hba_file }}"
+        regexp: '^host\s+all\s+all\s+'
+        state: absent
+      notify: restart-postgresql
+
+    - name: "SECTION 5 | 5.4 | Ensure secure host auth entry configured for allowed hosts"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_hba_file }}"
+        regexp: '^host\s+all\s+all\s+{{ item | regex_escape }}\s+scram-sha-256(\s|$)'
+        line: "host    all             all             {{ item }}            scram-sha-256"
+        state: present
+      loop: "{{ pg_allowed_hosts }}"
+      notify: restart-postgresql
+
+    - name: "SECTION 5 | 5.4 | Check for insecure host entries"
+      ansible.builtin.shell: |
+        grep -E '^host(ssl|nossl)?\s+\S+\s+\S+\s+\S+\s+(trust|password|md5)' {{ pg_hba_file }}
+      register: insecure_host_entries
+      become_user: "{{ postgres_user }}"
+      failed_when: false
+      changed_when: false
+
+    - name: "SECTION 5 | 5.4 | Failing if insecure host entries found"
+      ansible.builtin.fail:
+        msg:
+          - "SECURITY WARNING: Insecure host authentication methods found!"
+          - "The following entries use trust/password/md5:"
+          - "{{ insecure_host_entries.stdout_lines }}"
+          - "Please update these entries to use 'scram-sha-256' authentication."
+      when: insecure_host_entries.stdout | length > 0
+  become: true
+  when: cis_postgresql_17_rule_5_4 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_5
+    - rule_5_4
+
+- name: "SECTION 5 | 5.5 | Ensure per-account connection limits are used"
+  block:
+    - name: "SECTION 5 | 5.5 | REVIEW - Verify per-account connection limits"
+      ansible.builtin.debug:
+        msg:
+          - "### MANUAL REVIEW REQUIRED ###"
+          - "Ensure that per-account connection limits are set for all database roles."
+          - "Use the following SQL to check current connection limits:"
+          - ""
+          - "SELECT rolname, rolconnlimit FROM pg_roles;"
+          - ""
+          - "Set connection limits using:"
+          - "ALTER ROLE role_name WITH CONNECTION LIMIT limit_value;"
+  become: true
+  when: cis_postgresql_17_rule_5_5 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_5
+    - rule_5_5
+
+- name: "SECTION 5 | 5.6 | Ensure Password Complexity is configured"
+  block:
+    - name: "SECTION 5 | 5.6 | Get current shared_preload_libraries"
+      ansible.builtin.shell: |
+        psql -t -c "SHOW shared_preload_libraries;" | tr -d ' '
+      register: current_preload_libs
+      become_user: "{{ postgres_user }}"
+      failed_when: false
+      changed_when: false
+
+    - name: "SECTION 5 | 5.6 | Set passwordcheck when no libraries configured"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_file }}"
+        regexp: '^#?shared_preload_libraries\s*='
+        line: "shared_preload_libraries = 'passwordcheck'"
+        state: present
+      notify: restart-postgresql
+      when: current_preload_libs.stdout | length == 0
+
+    - name: "SECTION 5 | 5.6 | Append passwordcheck to existing libraries"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_file }}"
+        regexp: '^shared_preload_libraries\s*='
+        line: "shared_preload_libraries = '{{ current_preload_libs.stdout }},passwordcheck'"
+        state: present
+      notify: restart-postgresql
+      when:
+        - current_preload_libs.stdout | length > 0
+        - "'passwordcheck' not in current_preload_libs.stdout"
+  become: true
+  when: cis_postgresql_17_rule_5_6 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_5
+    - rule_5_6

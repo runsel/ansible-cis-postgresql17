@@ -1,0 +1,138 @@
+---
+# tasks/section_2.yml
+# CIS PostgreSQL 17 Benchmark - Section 2: Directory and File Permissions
+
+- name: "SECTION 2 | 2.1 | Ensure the file permissions mask is correct"
+  block:
+    - name: "SECTION 2 | 2.1 | Check which postgres profile files exist"
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ pg_home_dir }}/.bashrc"
+        - "{{ pg_home_dir }}/.bash_profile"
+        - "{{ pg_home_dir }}/.profile"
+      register: postgres_profile_files
+
+    - name: "SECTION 2 | 2.1 | Set umask in existing profile files"
+      ansible.builtin.lineinfile:
+        path: "{{ item.stat.path }}"
+        line: "umask 0077"
+        regexp: '^umask'
+        owner: "{{ postgres_user }}"
+        group: "{{ postgres_user }}"
+        mode: '0644'
+      loop: "{{ postgres_profile_files.results }}"
+      when: item.stat.exists
+  become: true
+  when: cis_postgresql_17_rule_2_1 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_2
+    - rule_2_1
+
+- name: "SECTION 2 | 2.2 | Ensure extension directory has appropriate ownership and permissions"
+  block:
+    - name: "SECTION 2 | 2.2 | Get PostgreSQL share directory"
+      ansible.builtin.shell: |
+        /usr/lib/postgresql/17/bin/pg_config --sharedir 2>/dev/null || \
+        pg_config --sharedir 2>/dev/null
+      register: pg_sharedir
+      changed_when: false
+
+    - name: "SECTION 2 | 2.2 | Set extension directory ownership and permissions"
+      ansible.builtin.file:
+        path: "{{ pg_sharedir.stdout }}/extension"
+        owner: root
+        group: root
+        mode: '0755'
+      when: pg_sharedir.stdout | length > 0
+  become: true
+  when: cis_postgresql_17_rule_2_2 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_2
+    - rule_2_2
+
+- name: "SECTION 2 | 2.3 | Disable PostgreSQL Command History"
+  block:
+    - name: "SECTION 2 | 2.3 | Find existing .psql_history files"
+      ansible.builtin.find:
+        paths:
+          - /home
+          - /root
+        patterns: '.psql_history'
+        hidden: true
+        file_type: any
+      register: psql_history_files
+
+    - name: "SECTION 2 | 2.3 | Remove existing .psql_history files"
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ psql_history_files.files }}"
+      when: not item.islnk
+
+    - name: "SECTION 2 | 2.3 | Create .psql_history symlink to /dev/null for {{ postgres_user }} user"
+      ansible.builtin.file:
+        src: /dev/null
+        dest: "~{{ postgres_user }}/.psql_history"
+        state: link
+        owner: "{{ postgres_user }}"
+        group: "{{ postgres_user }}"
+        force: true
+
+    - name: "SECTION 2 | 2.3 | Set PSQL_HISTORY environment variable globally"
+      ansible.builtin.lineinfile:
+        path: /etc/environment
+        line: 'PSQL_HISTORY=/dev/null'
+        create: true
+        mode: '0644'
+  become: true
+  when: cis_postgresql_17_rule_2_3 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_2
+    - rule_2_3
+
+- name: "SECTION 2 | 2.4 | Ensure Passwords are Not Stored in the service file"
+  block:
+    - name: "SECTION 2 | 2.4 | Find pg_service.conf files"
+      ansible.builtin.find:
+        paths: /
+        patterns: "pg_service.conf"
+        file_type: file
+        recurse: true
+      register: pg_service_files
+
+    - name: "SECTION 2 | 2.4 | Check for passwords in pg_service.conf files"
+      ansible.builtin.shell: |
+        {% for f in pg_service_files.files %}
+        grep -l "password" "{{ f.path }}" 2>/dev/null || true
+        {% endfor %}
+        [ -n "${PGSERVICEFILE}" ] && grep -l password "${PGSERVICEFILE}" 2>/dev/null || true
+        [ -n "${PGSYSCONFDIR}" ] && grep -l password "${PGSYSCONFDIR}/pg_service.conf" 2>/dev/null || true
+      register: passwords_in_service
+      changed_when: false
+
+    - name: "SECTION 2 | 2.4 | Verify no passwords in service files"
+      ansible.builtin.debug:
+        msg:
+          - "### MANUAL REVIEW REQUIRED ###"
+          - "Service files found:"
+          - "{{ pg_service_files.files | map(attribute='path') | list | default(['None']) }}"
+          - ""
+          - "Files containing 'password':"
+          - "{{ passwords_in_service.stdout_lines | default(['None']) }}"
+          - ""
+          - "Action: Remove any password= entries from these files"
+      failed_when: passwords_in_service.stdout is defined and passwords_in_service.stdout | length > 0
+  become: true
+  when: cis_postgresql_17_rule_2_4 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_2
+    - rule_2_4

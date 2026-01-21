@@ -1,0 +1,88 @@
+---
+# tasks/section_7.yml
+# CIS PostgreSQL 17 Benchmark - SECTION 7: Replication
+
+- name: "SECTION 7 | 7.1 | Ensure a replication-only user is created and used for streaming replication"
+  ansible.builtin.debug:
+    msg:
+      - "### MANUAL REVIEW REQUIRED ###"
+      - "Verify a dedicated replication user exists:"
+      - "  SELECT rolname, rolsuper FROM pg_roles WHERE rolreplication;"
+      - ""
+      - "Recommendation: Create a dedicated user with REPLICATION privilege for streaming replication"
+  when: cis_postgresql_17_rule_7_1 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_7
+    - rule_7_1
+
+- name: "SECTION 7 | 7.2 | Ensure logging of replication commands is configured"
+  ansible.builtin.lineinfile:
+    path: "{{ pg_conf_file }}"
+    regexp: '^#?log_replication_commands\s*='
+    line: "log_replication_commands = on"
+  notify: reload-postgresql
+  become: true
+  when: cis_postgresql_17_rule_7_2 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_7
+    - rule_7_2
+
+- name: "SECTION 7 | 7.3 | Ensure base backups are configured and functional"
+  ansible.builtin.debug:
+    msg:
+      - "### MANUAL REVIEW REQUIRED ###"
+      - "Verify that base backups are being taken regularly and stored securely."
+      - "Recommendation: Use pg_basebackup or other backup tools to perform regular base backups."
+  when: cis_postgresql_17_rule_7_3 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_7
+    - rule_7_3
+
+- name: "SECTION 7 | 7.4 | Ensure WAL archiving is configured and functional"
+  block:
+    - name: "SECTION 7 | 7.4 | Set archive_mode to 'on'"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_file }}"
+        regexp: '^#?archive_mode\s*='
+        line: "archive_mode = on"
+      notify: restart-postgresql
+
+    - name: "SECTION 7 | 7.4 | Set archive_command to a valid command"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_file }}"
+        regexp: '^#?archive_command\s*='
+        line: "archive_command = '{{ pg_wal_command }}'"
+      notify: reload-postgresql
+
+    - name: "SECTION 7 | 7.4 | Set archive_library if specified"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_file }}"
+        regexp: '^#?archive_library\s*='
+        line: "archive_library = '{{ pg_archive_lib }}'"
+      notify: reload-postgresql
+  become: true
+  when: cis_postgresql_17_rule_7_4 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_7
+    - rule_7_4
+
+- name: "SECTION 7 | 7.5 | Ensure streaming replication parameters are configured correctly"
+  ansible.builtin.debug:
+    msg:
+      - "### MANUAL REVIEW REQUIRED ###"
+      - "Verify streaming replication parameters such as synchronous_standby_names, max_wal_senders, and wal_level are configured according to your replication setup."
+      - "Recommendation: Adjust these parameters based on your specific replication architecture and requirements."
+  when: cis_postgresql_17_rule_7_5 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_7
+    - rule_7_5

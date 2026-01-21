@@ -1,0 +1,29 @@
+---
+# meta/main.yml
+# Ansible role metadata
+
+galaxy_info:
+  author: "Hendrik Agung"
+  description: "CIS Benchmark for PostgreSQL 17"
+  license: MIT
+  min_ansible_version: "2.10.0"
+  role_name: cis_postgresql_17
+  namespace: runsel
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+  galaxy_tags:
+    - system
+    - security
+    - cis
+    - hardening
+    - benchmark
+    - compliance
+    - complianceascode
+    - ubuntu
+collections:
+  - community.general
+
+dependencies: []

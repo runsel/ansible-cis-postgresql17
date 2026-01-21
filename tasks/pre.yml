@@ -1,0 +1,78 @@
+---
+# tasks/pre.yml
+# Pre-tasks to gather necessary facts and validate environment before main tasks
+
+- name: "PRE | Gather service facts"
+  ansible.builtin.service_facts:
+  become: true
+  tags: always
+
+- name: "PRE | Check if current user can become {{ postgres_user }}"
+  ansible.builtin.command: whoami
+  become: true
+  become_user: "{{ postgres_user }}"
+  register: current_user
+  failed_when: current_user.stdout != postgres_user
+  changed_when: false
+  tags: always
+
+- name: "PRE | Set PostgreSQL service name"
+  ansible.builtin.set_fact:
+    pgsql_service: "{{ ansible_facts.services.keys() | select('match', '^postgresql') | first | regex_replace('\\.service$', '') }}"
+  tags: always
+
+- name: "PRE | Display PostgreSQL service name"
+  ansible.builtin.debug:
+    msg: "PostgreSQL service name: {{ pgsql_service }}"
+  tags: always
+
+- name: "PRE | Get PostgreSQL data directory from service file"
+  ansible.builtin.shell: "psql -U {{ postgres_user }} -c 'SHOW data_directory' | tail -n+3 | head -n 1 | xargs"
+  become_user: "{{ postgres_user }}"
+  register: pg_data_directory
+  failed_when: pg_data_directory.stdout == ""
+  changed_when: false
+  tags: always
+
+- name: "PRE | Set PostgreSQL data directory fact"
+  ansible.builtin.set_fact:
+    pg_data_dir: "{{ pg_data_directory.stdout }}"
+  tags: always
+
+- name: "PRE | Get PostgreSQL Home directory"
+  ansible.builtin.shell: "grep ^{{ postgres_user }}: /etc/passwd | cut -d: -f6"
+  register: pg_home_directory
+  failed_when: false
+  changed_when: false
+  tags: always
+
+- name: "PRE | Set PostgreSQL Home directory fact"
+  ansible.builtin.set_fact:
+    pg_home_dir: "{{ pg_home_directory.stdout }}"
+  tags: always
+
+- name: "PRE | Get PostgreSQL configuration path"
+  ansible.builtin.shell: "psql -U {{ postgres_user }} -c 'SHOW config_file' | tail -n+3 | head -n 1 | xargs"
+  become_user: "{{ postgres_user }}"
+  register: pg_conf_file_path
+  failed_when: pg_conf_file_path.stdout == ""
+  changed_when: false
+  tags: always
+
+- name: "PRE | Set PostgreSQL configuration path fact"
+  ansible.builtin.set_fact:
+    pg_conf_file: "{{ pg_conf_file_path.stdout }}"
+  tags: always
+
+- name: "PRE | Get PostgreSQL HBA configuration path"
+  ansible.builtin.shell: "psql -U {{ postgres_user }} -c 'SHOW hba_file' | tail -n+3 | head -n 1 | xargs"
+  become_user: "{{ postgres_user }}"
+  register: pg_hba_file_path
+  failed_when: pg_hba_file_path.stdout == ""
+  changed_when: false
+  tags: always
+
+- name: "PRE | Set PostgreSQL HBA configuration path fact"
+  ansible.builtin.set_fact:
+    pg_hba_file: "{{ pg_hba_file_path.stdout }}"
+  tags: always

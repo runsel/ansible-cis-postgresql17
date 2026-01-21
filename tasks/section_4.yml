@@ -1,0 +1,296 @@
+---
+# tasks/section_4.yml
+# CIS PostgreSQL 17 Benchmark - SECTION 4: User Access and Authorization
+
+- name: "SECTION 4 | 4.1 | Ensure Interactive Login is disabled"
+  block:
+    - name: "SECTION 4 | 4.1 | Check postgres user login status"
+      ansible.builtin.shell: |
+        grep "^{{ postgres_user }}:" /etc/shadow | cut -d: -f2
+      register: postgres_shadow
+      changed_when: false
+
+    - name: "SECTION 4 | 4.1 | Lock {{ postgres_user }} user if not locked"
+      ansible.builtin.user: 
+        name: "{{ postgres_user }}"
+        password_lock: yes
+      when: 
+        - postgres_shadow.stdout != '!'
+        - postgres_shadow.stdout != '*'
+  become: true
+  when: cis_postgresql_17_rule_4_1 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_4
+    - rule_4_1
+
+- name: "SECTION 4 | 4.2 | Ensure sudo is configured correctly for dba group"
+  block:
+    - name: "SECTION 4 | 4.2 | Configure dba group to sudo as postgres"
+      ansible.builtin.lineinfile:
+        path: /etc/sudoers.d/postgres
+        regexp: '^%dba ALL='
+        line: '%dba ALL=(postgres) PASSWD: ALL'
+        create: true
+
+    - name: "SECTION 4 | 4.2 | Set file permissions for /etc/sudoers.d/postgres"
+      ansible.builtin.file:
+        path: /etc/sudoers.d/postgres
+        mode: '0600'
+  become: true
+  when: cis_postgresql_17_rule_4_2 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_4
+    - rule_4_2
+
+- name: "SECTION 4 | 4.3 | Ensure excessive administrative privileges are revoked"
+  block:
+    - name: "SECTION 4 | 4.3 | List superuser roles"
+      ansible.builtin.shell: |
+        psql -t -c "SELECT rolname FROM pg_roles WHERE rolsuper IS TRUE;" 2>/dev/null
+      become_user: "{{ postgres_user }}"
+      register: superusers
+      changed_when: false
+
+    - name: "SECTION 4 | 4.3 | REVIEW - Verify only {{ postgres_user }} has superuser"
+      ansible.builtin.debug:
+        msg:
+          - "### MANUAL REVIEW REQUIRED ###"
+          - "Superuser roles:"
+          - "{{ superusers.stdout_lines }}"
+          - ""
+          - "Only '{{ postgres_user }}' should be superuser"
+          - "Fix: ALTER ROLE <name> NOSUPERUSER NOCREATEROLE NOCREATEDB;"
+  when: cis_postgresql_17_rule_4_3 | bool
+  become: true
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_4
+    - rule_4_3
+
+- name: "SECTION 4 | 4.4 | Lock Out Accounts if Not Currently in Use"
+  ansible.builtin.debug:
+    msg:
+      - "### MANUAL REVIEW REQUIRED ###"
+      - "Review all database accounts and lock any that are not in use."
+      - "Fix: ALTER ROLE <name> NOLOGIN;"
+  when: cis_postgresql_17_rule_4_4 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_4
+    - rule_4_4
+
+- name: "SECTION 4 | 4.5 | Ensure excessive function privileges are revoked"
+  block:
+    - name: "SECTION 4 | 4.5 | List SECURITY DEFINER functions"
+      ansible.builtin.shell: |
+        psql -t -c "
+          SELECT nspname || '.' || proname 
+          FROM pg_proc p 
+          JOIN pg_namespace n ON p.pronamespace = n.oid 
+          JOIN pg_authid a ON a.oid = p.proowner 
+          WHERE prosecdef = true 
+          AND nspname NOT IN ('pg_catalog','information_schema')
+          AND proname NOT LIKE 'pgaudit%';" 2>/dev/null
+      become_user: "{{ postgres_user }}"
+      register: secdef_functions
+      changed_when: false
+
+    - name: "SECTION 4 | 4.5 | Check SECURITY DEFINER functions"
+      ansible.builtin.debug:
+        msg:
+          - "### FOUND SECURITY DEFINER FUNCTIONS ###"
+          - "### Next rule will remove SECURITY DEFINER attribute ###"
+          - "{{ secdef_functions.stdout_lines | default(['None found']) }}"
+          - ""
+      when: secdef_functions.stdout_lines | length > 0 and secdef_functions.stdout_lines[0] != ''
+
+    - name: "SECTION 4 | 4.5 | Ensure excessive function privileges are revoked"
+      ansible.builtin.shell: |
+        psql -c "ALTER FUNCTION {{ item }} SECURITY INVOKER;"
+      loop: "{{ secdef_functions.stdout_lines }}"
+      become_user: "{{ postgres_user }}"
+      when: secdef_functions.stdout_lines | length > 0 and secdef_functions.stdout_lines[0] != ''
+      register: alter_results
+      changed_when: "'ALTER FUNCTION' in alter_results.stdout"
+      ignore_errors: true
+  become: true
+  when: cis_postgresql_17_rule_4_5 | bool
+  tags: 
+    - automated
+    - cis_postgresql_17
+    - section_4
+    - rule_4_5
+
+- name: "SECTION 4 | 4.6 | Ensure excessive DML privileges are revoked"
+  block:
+    - name: "SECTION 4 | 4.6 | List table privileges"
+      ansible.builtin.shell: |
+        psql -t -A -F'|' -c "
+          SELECT table_schema, table_name
+          FROM information_schema.table_privileges
+          WHERE privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE')
+            AND grantee = 'PUBLIC'
+          GROUP BY table_schema, table_name
+          ORDER BY table_schema, table_name;" 2>/dev/null | grep -v '^$'
+      become_user: "{{ postgres_user }}"
+      register: table_privs
+      changed_when: false
+      failed_when: false
+
+    - name: "SECTION 4 | 4.6 | Audit table privileges"
+      ansible.builtin.debug:
+        msg:
+          - "### TABLES WITH EXCESSIVE DML PRIVILEGES ###"
+          - "{{ table_privs.stdout_lines | default(['None found']) }}"
+          - ""
+          - "Check grants: \\dp <table>"
+          - "Fix: REVOKE INSERT,UPDATE,DELETE ON <table> FROM <role>;"
+      when: table_privs.stdout | length > 0
+
+    - name: "SECTION 4 | 4.6 | Revoke excessive DML privileges"
+      ansible.builtin.shell: |
+        psql -c "REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON {{ table_schema }}.{{ table_name }} FROM PUBLIC;"
+      loop: "{{ table_privs.stdout_lines | select() | list }}"
+      vars:
+        table_schema: "{{ item.split('|')[0] | trim }}"
+        table_name: "{{ item.split('|')[1] | trim }}"
+      become_user: "{{ postgres_user }}"
+      when: item | trim | length > 0
+      register: revoke_results
+      changed_when: "'REVOKE' in revoke_results.stdout"
+      ignore_errors: true
+  become: true
+  when: cis_postgresql_17_rule_4_6 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_4
+    - rule_4_6
+
+- name: "SECTION 4 | 4.7 | Ensure Row Level Security (RLS) is configured correctly"
+  block:
+    - name: "SECTION 4 | 4.7 | Find roles with BYPASS RLS privilege"
+      ansible.builtin.shell: |
+        psql -t -c "
+          SELECT rolname
+          FROM pg_roles
+          WHERE rolbypassrls = true
+            AND rolname != '{{ postgres_user }}';" 2>/dev/null
+      become_user: "{{ postgres_user }}"
+      register: bypass_rls_roles
+      changed_when: false
+
+    - name: "SECTION 4 | 4.7 | Revoke BYPASS RLS from roles"
+      ansible.builtin.shell: |
+        psql -c "ALTER ROLE {{ item }} NOBYPASSRLS;"
+      loop: "{{ bypass_rls_roles.stdout_lines }}"
+      become_user: "{{ postgres_user }}"
+      when:
+        - bypass_rls_roles.stdout_lines | length > 0
+        - bypass_rls_roles.stdout_lines[0] != ''
+      register: revoke_bypass
+      changed_when: "'ALTER ROLE' in revoke_bypass.stdout"
+
+    - name: "SECTION 4 | 4.7 | List tables without RLS"
+      ansible.builtin.shell: |
+        psql -t -c "
+          SELECT schemaname || '.' || tablename
+          FROM pg_tables t
+          JOIN pg_class c ON t.tablename = c.relname
+          WHERE relrowsecurity = false
+            AND schemaname NOT IN ('pg_catalog', 'information_schema');" 2>/dev/null
+      become_user: "{{ postgres_user }}"
+      register: tables_without_rls
+      changed_when: false
+
+    - name: "SECTION 4 | 4.7 | RLS configuration notice"
+      ansible.builtin.debug:
+        msg:
+          - "### MANUAL CONFIGURATION REQUIRED ###"
+          - "BYPASS RLS has been revoked from: {{ bypass_rls_roles.stdout_lines | default(['None']) }}"
+          - ""
+          - "Tables without Row Level Security:"
+          - "{{ tables_without_rls.stdout_lines | default(['All tables have RLS enabled']) }}"
+          - ""
+          - "Configure RLS for each table manually:"
+          - "1. Enable RLS:"
+          - "   ALTER TABLE schema.table ENABLE ROW LEVEL SECURITY;"
+          - ""
+          - "2. Create policies (ex. users only can see their own rows):"
+          - "   CREATE POLICY user_policy ON schema.table"
+          - "     FOR ALL TO role_name"
+          - "     USING (user_id = current_user);"
+          - ""
+          - "3. Create default deny policy:"
+          - "   CREATE POLICY default_deny ON schema.table"
+          - "     FOR ALL TO PUBLIC USING (false);"
+          - ""
+          - "Note: RLS need to be manually configured, please ensure proper policies are in place."
+  become: true
+  when: cis_postgresql_17_rule_4_7 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_4
+    - rule_4_7
+
+- name: "SECTION 4 | 4.8 | Ensure the set_user extension is installed"
+  block:
+    - name: "SECTION 4 | 4.8 | Check if set_user extension is installed"
+      ansible.builtin.shell: |
+        psql -t -c "SELECT extname FROM pg_extension WHERE extname = 'set_user';" 2>/dev/null
+      become_user: "{{ postgres_user }}"
+      register: set_user_check
+      changed_when: false
+
+    - name: "SECTION 4 | 4.8 | Install set_user OS package if not present"
+      ansible.builtin.package:
+        name: postgresql-17-set-user
+        state: present
+      when:
+        - set_user_check.stdout.strip() == ''
+
+    - name: "SECTION 4 | 4.8 | Install set_user extension if not present"
+      ansible.builtin.shell: |
+        psql -c "CREATE EXTENSION set_user;"
+      become_user: "{{ postgres_user }}"
+      when: set_user_check.stdout.strip() == ''
+      register: install_set_user
+      changed_when: "'CREATE EXTENSION' in install_set_user.stdout"
+      ignore_errors: true
+
+    - name: "SECTION 4 | 4.8 | Warn if set_user extension could not be installed"
+      ansible.builtin.debug:
+        msg: "WARNING: set_user extension could not be installed. Ensure the package is available on the OS."
+      when:
+        - set_user_check.stdout.strip() == ''
+        - install_set_user is defined
+        - install_set_user.rc is defined
+        - install_set_user.rc != 0
+  become: true
+  when: cis_postgresql_17_rule_4_8 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_4
+    - rule_4_8
+
+- name: "SECTION 4 | 4.9 | Make use of predefined roles"
+  ansible.builtin.debug:
+    msg:
+      - "### MANUAL REVIEW REQUIRED ###"
+      - "Review database roles and ensure predefined roles are used appropriately."
+      - "Predefined roles include: pg_read_all_data, pg_write_all_data, pg_execute_server_program, etc."
+      - "Adjust role assignments as necessary to follow the principle of least privilege."
+  when: cis_postgresql_17_rule_4_9 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_4
+    - rule_4_9

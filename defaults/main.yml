@@ -1,0 +1,111 @@
+---
+# defaults/main.yml
+# Default variables for ansible-cis-postgresql-17
+
+
+# Switches for CIS PostgreSQL 17 Benchmark
+# Set to true to enable section, false to disable
+cis_postgresql_17_section_1: true
+cis_postgresql_17_section_2: true
+cis_postgresql_17_section_3: true
+cis_postgresql_17_section_4: true
+cis_postgresql_17_section_5: true
+cis_postgresql_17_section_6: true
+cis_postgresql_17_section_7: true
+cis_postgresql_17_section_8: true
+
+
+# Section 1: Installation and Patches
+# Specific rules switches: set to true to enable, false to disable
+cis_postgresql_17_rule_1_1: true
+cis_postgresql_17_rule_1_2: true
+cis_postgresql_17_rule_1_3: true
+cis_postgresql_17_rule_1_4: true
+cis_postgresql_17_rule_1_5: true
+cis_postgresql_17_rule_1_6: true
+cis_postgresql_17_rule_1_7: true
+
+# Section 2: Directory and File Permissions
+# Specific rules switches: set to true to enable, false to disable
+cis_postgresql_17_rule_2_1: true
+cis_postgresql_17_rule_2_2: true
+cis_postgresql_17_rule_2_3: true
+cis_postgresql_17_rule_2_4: true
+
+# Section 3: Logging and Auditing
+# Specific rules switches: set to true to enable, false to disable
+cis_postgresql_17_rule_3_1_2: true
+cis_postgresql_17_rule_3_1_3: true
+cis_postgresql_17_rule_3_1_4: true
+cis_postgresql_17_rule_3_1_5: true
+cis_postgresql_17_rule_3_1_6: true
+cis_postgresql_17_rule_3_1_7: true
+cis_postgresql_17_rule_3_1_8: true
+cis_postgresql_17_rule_3_1_9: true
+cis_postgresql_17_rule_3_1_10: true
+cis_postgresql_17_rule_3_1_11: true
+cis_postgresql_17_rule_3_1_12: true
+cis_postgresql_17_rule_3_1_13: true
+cis_postgresql_17_rule_3_1_14: true
+cis_postgresql_17_rule_3_1_15: true
+cis_postgresql_17_rule_3_1_16: true
+cis_postgresql_17_rule_3_1_17: true
+cis_postgresql_17_rule_3_1_18: true
+cis_postgresql_17_rule_3_1_19: true
+cis_postgresql_17_rule_3_1_20: true
+cis_postgresql_17_rule_3_1_21: true
+cis_postgresql_17_rule_3_1_22: true
+cis_postgresql_17_rule_3_1_23: true
+cis_postgresql_17_rule_3_1_24: true
+cis_postgresql_17_rule_3_1_25: true
+cis_postgresql_17_rule_3_1_26: true
+cis_postgresql_17_rule_3_2: true
+
+# Section 4: Authentication and Access Controls
+# Specific rules switches: set to true to enable, false to disable
+cis_postgresql_17_rule_4_1: true
+cis_postgresql_17_rule_4_2: true
+cis_postgresql_17_rule_4_3: true
+cis_postgresql_17_rule_4_4: true
+cis_postgresql_17_rule_4_5: true
+cis_postgresql_17_rule_4_6: true
+cis_postgresql_17_rule_4_7: true
+cis_postgresql_17_rule_4_8: true
+cis_postgresql_17_rule_4_9: true
+
+# Section 5: Connection and Login
+# Specific rules switches: set to true to enable, false to disable
+cis_postgresql_17_rule_5_1: true
+cis_postgresql_17_rule_5_2: true
+cis_postgresql_17_rule_5_3: true
+cis_postgresql_17_rule_5_4: true
+cis_postgresql_17_rule_5_5: true
+cis_postgresql_17_rule_5_6: true
+
+# Section 6: PostgreSQL Settings
+# Specific rules switches: set to true to enable, false to disable
+cis_postgresql_17_rule_6_1: true
+cis_postgresql_17_rule_6_2: true
+cis_postgresql_17_rule_6_3: true
+cis_postgresql_17_rule_6_4: true
+cis_postgresql_17_rule_6_5: true
+cis_postgresql_17_rule_6_6: true
+cis_postgresql_17_rule_6_7: true
+cis_postgresql_17_rule_6_8: true
+cis_postgresql_17_rule_6_9: true
+cis_postgresql_17_rule_6_10: true
+cis_postgresql_17_rule_6_11: true
+
+# Section 7: Replication
+# Specific rules switches: set to true to enable, false to disable
+cis_postgresql_17_rule_7_1: true
+cis_postgresql_17_rule_7_2: true
+cis_postgresql_17_rule_7_3: true
+cis_postgresql_17_rule_7_4: true
+cis_postgresql_17_rule_7_5: true
+
+# Section 8: Special Configuration Considerations
+# Specific rules switches: set to true to enable, false to disable
+cis_postgresql_17_rule_8_1: true
+cis_postgresql_17_rule_8_2: true
+cis_postgresql_17_rule_8_3: true

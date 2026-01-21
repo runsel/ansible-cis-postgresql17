@@ -1,0 +1,15 @@
+---
+
+exclude_paths:
+  - .git/
+  - .github/
+  - molecule/
+
+warn_list:
+  # Warn if tasks or plays are missing names
+  - name[template]
+
+skip_list:
+  # Skip YAML comment indentation and comment presence checks
+  - yaml[comments-indentation]
+  - yaml[comments]

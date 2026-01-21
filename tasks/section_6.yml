@@ -1,0 +1,299 @@
+---
+# tasks/section_6.yml
+# CIS PostgreSQL 17 Benchmark - SECTION 6: PostgreSQL Settings
+
+- name: "SECTION 6 | 6.1 | Understanding attack vectors and runtime parameters"
+  ansible.builtin.debug:
+    msg:
+      - "### MANUAL REVIEW REQUIRED ###"
+      - "Runtime parameters can be compromised via:"
+      - "  1. User session: persists for session life"
+      - "  2. Attribute: assigned to entities (table, index, db, role)"
+      - "  3. Server reload (SIGHUP): affects entire cluster"
+      - "  4. Server restart: affects entire cluster"
+      - ""
+      - "Actions:"
+      - "  - Review all configuration settings"
+      - "  - Enable logging to record all modifications"
+      - "  - Compare pg_settings with baseline periodically"
+      - "  - Archive postgresql.conf and postgresql.auto.conf"
+  when: cis_postgresql_17_rule_6_1 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_6
+    - rule_6_1
+
+- name: "SECTION 6 | 6.2 | Ensure backend runtime parameters are configured correctly"
+  block:
+    - name: "SECTION 6 | 6.2 | Ensure ignore_system_indexes is disabled"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_file }}"
+        regexp: '^#?ignore_system_indexes\s*='
+        line: "ignore_system_indexes = off"
+      notify: restart-postgresql
+
+    - name: "SECTION 6 | 6.2 | Ensure jit_debugging_support is disabled"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_file }}"
+        regexp: '^#?jit_debugging_support\s*='
+        line: "jit_debugging_support = off"
+      notify: restart-postgresql
+
+    - name: "SECTION 6 | 6.2 | Ensure jit_profiling_support is disabled"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_file }}"
+        regexp: '^#?jit_profiling_support\s*='
+        line: "jit_profiling_support = off"
+      notify: restart-postgresql
+
+    - name: "SECTION 6 | 6.2 | Ensure log_connections is enabled"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_file }}"
+        regexp: '^#?log_connections\s*='
+        line: "log_connections = on"
+      notify: restart-postgresql
+
+    - name: "SECTION 6 | 6.2 | Ensure log_disconnections is enabled"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_file }}"
+        regexp: '^#?log_disconnections\s*='
+        line: "log_disconnections = on"
+      notify: restart-postgresql
+
+    - name: "SECTION 6 | 6.2 | Ensure post_auth_delay is set to 0"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_file }}"
+        regexp: '^#?post_auth_delay\s*='
+        line: "post_auth_delay = 0"
+      notify: restart-postgresql
+  become: true
+  when: cis_postgresql_17_rule_6_2 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_6
+    - rule_6_2
+
+- name: "SECTION 6 | 6.3 | Ensure Postmaster Runtime Parameters are Configured"
+  ansible.builtin.debug:
+    msg:
+      - "### MANUAL REVIEW REQUIRED ###"
+      - "Review postmaster parameters:"
+      - "  SELECT name, setting FROM pg_settings WHERE context = 'postmaster';"
+      - ""
+      - " Actions: Review and configure the Postmaster runtime parameters as per organizational security policies."
+  when: cis_postgresql_17_rule_6_3 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_6
+    - rule_6_3
+
+- name: "SECTION 6 | 6.4 | Ensure SIGHUP Runtime Parameters are Configured"
+  ansible.builtin.debug:
+    msg:
+      - "### MANUAL REVIEW REQUIRED ###"
+      - "Review sighup parameters:"
+      - "  SELECT name, setting FROM pg_settings WHERE context = 'sighup';"
+      - ""
+      - " Actions: Review and configure the SIGHUP runtime parameters as per organizational security policies."
+  when: cis_postgresql_17_rule_6_4 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_6
+    - rule_6_4
+
+- name: "SECTION 6 | 6.5 | Ensure Superuser Runtime Parameters are Configured"
+  ansible.builtin.debug:
+    msg:
+      - "### MANUAL REVIEW REQUIRED ###"
+      - "Review superuser parameters:"
+      - "  SELECT name, setting FROM pg_settings WHERE context = 'superuser';"
+      - ""
+      - " Actions: Review and configure the Superuser runtime parameters as per organizational security policies."
+  when: cis_postgresql_17_rule_6_5 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_6
+    - rule_6_5
+
+- name: "SECTION 6 | 6.6 | Ensure User Runtime Parameters are Configured"
+  ansible.builtin.debug:
+    msg:
+      - "### MANUAL REVIEW REQUIRED ###"
+      - "Review user parameters:"
+      - "  SELECT name, setting FROM pg_settings WHERE context = 'user';"
+      - ""
+      - " Actions: Review and configure the User runtime parameters as per organizational security policies."
+  when: cis_postgresql_17_rule_6_6 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_6
+    - rule_6_6
+
+- name: "SECTION 6 | 6.7 | Ensure FIPS 140-2 OpenSSL Cryptography Is Used"
+  block:
+    - name: "SECTION 6 | 6.7 | Check FIPS mode status"
+      ansible.builtin.stat:
+        path: /proc/sys/crypto/fips_enabled
+      register: fips_file
+
+    - name: "SECTION 6 | 6.7 | Read FIPS enabled value"
+      ansible.builtin.slurp:
+        src: /proc/sys/crypto/fips_enabled
+      register: fips_value
+      when: fips_file.stat.exists
+
+    - name: "SECTION 6 | 6.7 | Set FIPS status fact"
+      ansible.builtin.set_fact:
+        fips_enabled: "{{ (fips_file.stat.exists and (fips_value.content | default('') | b64decode | trim) == '1') | bool }}"
+
+    - name: "SECTION 6 | 6.7 | FIPS mode enabled"
+      ansible.builtin.debug:
+        msg: "FIPS 140-2 mode is enabled"
+      when: fips_enabled
+
+    - name: "SECTION 6 | 6.7 | FIPS mode not enabled"
+      ansible.builtin.fail:
+        msg: "FIPS mode is not enabled. Enable with: fips-mode-setup --enable && reboot"
+      when:
+        - not fips_enabled
+        - cis_postgresql_17_rule_6_7_enforce | default(false) | bool
+
+    - name: "SECTION 6 | 6.7 | FIPS mode not enabled (warning)"
+      ansible.builtin.debug:
+        msg: "WARNING: FIPS mode not enabled. Enable with: fips-mode-setup --enable && reboot"
+      when:
+        - not fips_enabled
+        - not (cis_postgresql_17_rule_6_7_enforce | default(false) | bool)
+  become: true
+  when: cis_postgresql_17_rule_6_7 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_6
+    - rule_6_7
+
+- name: "SECTION 6 | 6.8 | Ensure TLS is enabled and configured correctly"
+  block:
+    - name: "SECTION 6 | 6.8 | Check SSL certificate"
+      ansible.builtin.stat:
+        path: "{{ pg_ssl_cert_file }}"
+      register: ssl_cert_stat
+
+    - name: "SECTION 6 | 6.8 | Check SSL key"
+      ansible.builtin.stat:
+        path: "{{ pg_ssl_key_file }}"
+      register: ssl_key_stat
+
+    - name: "SECTION 6 | 6.8 | Fail if no certificates"
+      ansible.builtin.fail:
+        msg: "SSL certificates not found. Set pg_ssl_generate_self_signed=true or provide certificates."
+      when:
+        - not ssl_cert_stat.stat.exists or not ssl_key_stat.stat.exists
+        - not (pg_ssl_generate_self_signed | default(false) | bool)
+
+    - name: "SECTION 6 | 6.8 | Create SSL directory"
+      ansible.builtin.file:
+        path: "{{ pg_ssl_cert_file | dirname }}"
+        state: directory
+        owner: "{{ postgres_user }}"
+        group: "{{ postgres_group }}"
+        mode: "0700"
+      when: pg_ssl_generate_self_signed | default(false) | bool
+
+    - name: "SECTION 6 | 6.8 | Generate self-signed certificate"
+      ansible.builtin.command:
+        cmd: openssl req -new -x509 -days 365 -nodes -out {{ pg_ssl_cert_file }} -keyout {{ pg_ssl_key_file }} -subj "/CN={{ ansible_fqdn | default(ansible_hostname) }}"
+        creates: "{{ pg_ssl_cert_file }}"
+      when: pg_ssl_generate_self_signed | default(false) | bool
+
+    - name: "SECTION 6 | 6.8 | Set SSL file permissions"
+      ansible.builtin.file:
+        path: "{{ item }}"
+        owner: "{{ postgres_user }}"
+        group: "{{ postgres_group }}"
+        mode: "0600"
+      loop:
+        - "{{ pg_ssl_cert_file }}"
+        - "{{ pg_ssl_key_file }}"
+
+    - name: "SECTION 6 | 6.8 | Configure SSL in postgresql.conf"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_file }}"
+        regexp: "{{ item.regexp }}"
+        line: "{{ item.line }}"
+      loop:
+        - { regexp: '^#?ssl\s*=', line: "ssl = on" }
+        - { regexp: '^#?ssl_cert_file\s*=', line: "ssl_cert_file = '{{ pg_ssl_cert_file }}'" }
+        - { regexp: '^#?ssl_key_file\s*=', line: "ssl_key_file = '{{ pg_ssl_key_file }}'" }
+      notify: restart-postgresql
+  become: true
+  when: cis_postgresql_17_rule_6_8 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_6
+    - rule_6_8
+
+- name: "SECTION 6 | 6.9 | Ensure that TLSv1.3 or later is configured"
+  ansible.builtin.lineinfile:
+    path: "{{ pg_conf_file }}"
+    regexp: '^#?ssl_min_protocol_version\s*='
+    line: "ssl_min_protocol_version = '{{ pg_tls_version }}'"
+  notify: restart-postgresql
+  become: true
+  when:
+    - cis_postgresql_17_rule_6_9 | bool
+  tags: 
+    - automated
+    - cis_postgresql_17
+    - section_6
+    - rule_6_9
+
+- name: "SECTION 6 | 6.10 | Ensure Weak SSL/TLS Ciphers Are disabled"
+  ansible.builtin.lineinfile:
+    path: "{{ pg_conf_file }}"
+    regexp: '^#?ssl_ciphers\s*='
+    line: "ssl_ciphers = '{{ pg_ssl_ciphers }}'"
+  notify: restart-postgresql
+  become: true
+  when:
+    - cis_postgresql_17_rule_6_10 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_6
+    - rule_6_10
+
+- name: "SECTION 6 | 6.11 | Ensure the pgcrypto extension is installed and configured correctly"
+  block:
+    - name: "SECTION 6 | 6.11 | Install pgcrypto extension"
+      ansible.builtin.shell: |
+        psql -t -c "CREATE EXTENSION IF NOT EXISTS pgcrypto;"
+      become_user: "{{ postgres_user }}"
+      register: pgcrypto_install
+      changed_when: false
+
+    - name: "SECTION 6 | 6.11 | Verify pgcrypto installation"
+      ansible.builtin.shell: |
+        psql -t -c "SELECT extname FROM pg_extension WHERE extname='pgcrypto';"
+      become_user: "{{ postgres_user }}"
+      register: pgcrypto_check
+      changed_when: false
+
+    - name: "SECTION 6 | 6.11 | Fail if pgcrypto is not installed"
+      ansible.builtin.fail:
+        msg: "pgcrypto extension is not installed."
+      when: "'pgcrypto' not in pgcrypto_check.stdout"
+  become: true
+  when: cis_postgresql_17_rule_6_11 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_6
+    - rule_6_11

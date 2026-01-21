@@ -1,0 +1,61 @@
+---
+# tasks/section_8.yml
+# CIS PostgreSQL 17 Benchmark - SECTION 8: Special Configuration Considerations
+
+- name: "SECTION 8 | 8.1 | Ensure PostgreSQL subdirectory locations are outside the data cluster"
+  ansible.builtin.debug:
+    msg:
+      - "### MANUAL REVIEW REQUIRED ###"
+      - "Verify directory and tablespace locations:"
+      - "  SELECT name, setting FROM pg_settings WHERE name ~ '_directory$' OR name ~ '_tablespace';"
+      - ""
+      - "Check: log_directory, temp_tablespaces should be outside data_directory"
+      - "Check: temp_tablespaces defined OR temp_file_limit set"
+      - "Check: Only superusers have access to these directories"
+  when: cis_postgresql_17_rule_8_1 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_8
+    - rule_8_1
+
+- name: "SECTION 8 | 8.2 | Ensure the backup and restore tool, 'pgBackRest', is installed and configured"
+  block:
+    - name: "SECTION 8 | 8.2 | Install pgBackRest"
+      ansible.builtin.package:
+        name: pgbackrest
+        state: present
+
+    - name: "SECTION 8 | 8.2 | Verify pgBackRest is installed"
+      ansible.builtin.command:
+        cmd: pgbackrest version
+      register: pgbackrest_version
+      changed_when: false
+
+    - name: "SECTION 8 | 8.2 | Display pgBackRest version"
+      ansible.builtin.debug:
+        msg: "pgBackRest installed: {{ pgbackrest_version.stdout }}"
+  become: true
+  when: cis_postgresql_17_rule_8_2 | bool
+  tags:
+    - automated
+    - cis_postgresql_17
+    - section_8
+    - rule_8_2
+
+- name: "SECTION 8 | 8.3 | Ensure miscellaneous configuration settings are correct"
+  ansible.builtin.debug:
+    msg:
+      - "### MANUAL REVIEW REQUIRED ###"
+      - "Verify socket directories and dynamic library settings:"
+      - "  SELECT name, setting FROM pg_settings WHERE name IN ("
+      - "    'external_pid_file', 'unix_socket_directories', 'shared_preload_libraries',"
+      - "    'dynamic_library_path', 'local_preload_libraries', 'session_preload_libraries');"
+      - ""
+      - "Ensure: Only superusers have access to these files/directories"
+  when: cis_postgresql_17_rule_8_3 | bool
+  tags:
+    - manual
+    - cis_postgresql_17
+    - section_8
+    - rule_8_3

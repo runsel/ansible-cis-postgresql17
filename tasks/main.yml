@@ -1,0 +1,85 @@
+---
+# tasks/main.yml
+# task file for ansible-cis-postgresql-17
+
+- name: "PRE-CHECK | Check OS version and family"
+  ansible.builtin.fail:
+    msg: >
+      This role is tested and can only be run against Ubuntu >= 22.04.
+      {{ ansible_distribution }} {{ ansible_distribution_version }} is not supported.
+  when:
+    - not (
+        (ansible_distribution == "Ubuntu" and ansible_distribution_version is version('22.04', '>='))
+      )
+  tags: always
+
+- name: "PRE-CHECK | Ensure ACL tools are present"
+  become: true
+  package:
+    name: acl
+    state: present
+    update_cache: true
+  tags: always
+
+- name: "PRE-TASK | Include pre tasks"
+  ansible.builtin.include_tasks: pre.yml
+  tags: pre
+
+
+# Import CIS Benchmark tasks
+# Each section can be enabled/disabled via corresponding variables in defaults/main.yml
+- name: "SECTION 1 | Installation and Patches"
+  ansible.builtin.include_tasks: section_1.yml
+  when: cis_postgresql_17_section_1 | bool
+  tags:
+    - cis_postgresql_17
+    - section_1
+
+- name: "SECTION 2 | Directory and File Permissions"
+  ansible.builtin.include_tasks: section_2.yml
+  when: cis_postgresql_17_section_2 | bool
+  tags:
+    - cis_postgresql_17
+    - section_2
+
+- name: "SECTION 3 | Logging and Auditing"
+  ansible.builtin.include_tasks: section_3.yml
+  when: cis_postgresql_17_section_3 | bool
+  tags:
+    - cis_postgresql_17
+    - section_3
+
+- name: "SECTION 4 | User Access and Authorization"
+  ansible.builtin.include_tasks: section_4.yml
+  when: cis_postgresql_17_section_4 | bool
+  tags:
+    - cis_postgresql_17
+    - section_4
+
+- name: "SECTION 5 | Connection and Login"
+  ansible.builtin.include_tasks: section_5.yml
+  when: cis_postgresql_17_section_5 | bool
+  tags:
+    - cis_postgresql_17
+    - section_5
+
+- name: "SECTION 6 | PostgreSQL Settings"
+  ansible.builtin.include_tasks: section_6.yml
+  when: cis_postgresql_17_section_6 | bool
+  tags:
+    - cis_postgresql_17
+    - section_6
+
+- name: "SECTION 7 | Replication"
+  ansible.builtin.include_tasks: section_7.yml
+  when: cis_postgresql_17_section_7 | bool
+  tags:
+    - cis_postgresql_17
+    - section_7
+
+- name: "SECTION 8 | Special Configuration Considerations"
+  ansible.builtin.include_tasks: section_8.yml
+  when: cis_postgresql_17_section_8 | bool
+  tags:
+    - cis_postgresql_17
+    - section_8
