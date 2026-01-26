@@ -6,19 +6,24 @@
   ansible.builtin.fail:
     msg: >
       This role is tested and can only be run against Ubuntu >= 22.04.
-      {{ ansible_distribution }} {{ ansible_distribution_version }} is not supported.
+      {{ ansible_distribution }} {{ ansible_distribution_version }}
+      is not supported.
   when:
     - not (
-        (ansible_distribution == "Ubuntu" and ansible_distribution_version is version('22.04', '>='))
+        (
+          ansible_distribution == "Ubuntu"
+          and
+          ansible_distribution_version is version('22.04', '>=')
+        )
       )
   tags: always
 
 - name: "PRE-CHECK | Ensure ACL tools are present"
-  become: true
-  package:
+  ansible.builtin.package:
     name: acl
     state: present
     update_cache: true
+  become: true
   tags: always
 
 - name: "PRE-TASK | Include pre tasks"
@@ -27,7 +32,8 @@
 
 
 # Import CIS Benchmark tasks
-# Each section can be enabled/disabled via corresponding variables in defaults/main.yml
+# Each section can be enabled/disabled via corresponding variables in
+# defaults/main.yml
 - name: "SECTION 1 | Installation and Patches"
   ansible.builtin.include_tasks: section_1.yml
   when: cis_postgresql_17_section_1 | bool

@@ -18,7 +18,12 @@
 
 - name: "PRE | Set PostgreSQL service name"
   ansible.builtin.set_fact:
-    pgsql_service: "{{ ansible_facts.services.keys() | select('match', '^postgresql') | first | regex_replace('\\.service$', '') }}"
+    pgsql_service: >-
+      {{ ansible_facts.services.keys()
+         | select('match', '^postgresql')
+         | first
+         | regex_replace('\\.service$', '')
+      }}
   tags: always
 
 - name: "PRE | Display PostgreSQL service name"
@@ -27,8 +32,11 @@
   tags: always
 
 - name: "PRE | Get PostgreSQL data directory from service file"
-  ansible.builtin.shell: "psql -U {{ postgres_user }} -c 'SHOW data_directory' | tail -n+3 | head -n 1 | xargs"
+  ansible.builtin.shell: |
+    psql -U {{ postgres_user }} -c 'SHOW data_directory' \
+    | tail -n+3 | head -n 1 | xargs
   become_user: "{{ postgres_user }}"
+  become: true
   register: pg_data_directory
   failed_when: pg_data_directory.stdout == ""
   changed_when: false
@@ -40,7 +48,8 @@
   tags: always
 
 - name: "PRE | Get PostgreSQL Home directory"
-  ansible.builtin.shell: "grep ^{{ postgres_user }}: /etc/passwd | cut -d: -f6"
+  ansible.builtin.shell: |
+    grep ^{{ postgres_user }}: /etc/passwd | cut -d: -f6
   register: pg_home_directory
   failed_when: false
   changed_when: false
@@ -52,8 +61,11 @@
   tags: always
 
 - name: "PRE | Get PostgreSQL configuration path"
-  ansible.builtin.shell: "psql -U {{ postgres_user }} -c 'SHOW config_file' | tail -n+3 | head -n 1 | xargs"
+  ansible.builtin.shell: |
+    psql -U {{ postgres_user }} -c 'SHOW config_file' \
+    | tail -n+3 | head -n 1 | xargs
   become_user: "{{ postgres_user }}"
+  become: true
   register: pg_conf_file_path
   failed_when: pg_conf_file_path.stdout == ""
   changed_when: false
@@ -65,8 +77,11 @@
   tags: always
 
 - name: "PRE | Get PostgreSQL HBA configuration path"
-  ansible.builtin.shell: "psql -U {{ postgres_user }} -c 'SHOW hba_file' | tail -n+3 | head -n 1 | xargs"
+  ansible.builtin.shell: |
+    psql -U {{ postgres_user }} -c 'SHOW hba_file' \
+    | tail -n+3 | head -n 1 | xargs
   become_user: "{{ postgres_user }}"
+  become: true
   register: pg_hba_file_path
   failed_when: pg_hba_file_path.stdout == ""
   changed_when: false

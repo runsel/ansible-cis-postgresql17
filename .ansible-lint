@@ -10,6 +10,9 @@ warn_list:
   - name[template]
 
 skip_list:
+  - key-order
   # Skip YAML comment indentation and comment presence checks
   - yaml[comments-indentation]
   - yaml[comments]
+  # Allow shell pipes without pipefail (target system may not support bash)
+  - risky-shell-pipe

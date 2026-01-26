@@ -8,7 +8,7 @@
     regexp: '^#?log_destination\s*='
     line: "log_destination = '{{ pg_log_destination }}'"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_2 | bool
   tags:
     - automated
@@ -22,9 +22,9 @@
     regexp: '^#?logging_collector\s*='
     line: "logging_collector = on"
   become: true
-  notify: restart-postgresql
+  notify: Restart-postgresql
   when: cis_postgresql_17_rule_3_1_3 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -36,9 +36,9 @@
     regexp: '^#?log_directory\s*='
     line: "log_directory = '{{ pg_log_directory }}'"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_4 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -50,7 +50,7 @@
     regexp: '^#?log_filename\s*='
     line: "log_filename = '{{ pg_log_filename }}'"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_5 | bool
   tags:
     - automated
@@ -64,7 +64,7 @@
     regexp: '^#?log_file_mode\s*='
     line: "log_file_mode = 0600"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_6 | bool
   tags:
     - automated
@@ -78,7 +78,7 @@
     regexp: '^#?log_truncate_on_rotation\s*='
     line: "log_truncate_on_rotation = on"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_7 | bool
   tags:
     - automated
@@ -92,9 +92,9 @@
     regexp: '^#?log_rotation_age\s*='
     line: "log_rotation_age = {{ pg_log_rotation_age }}"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_8 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -106,9 +106,9 @@
     regexp: '^#?log_rotation_size\s*='
     line: "log_rotation_size = {{ pg_log_rotation_size }}"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_9 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -120,7 +120,7 @@
     regexp: '^#?syslog_facility\s*='
     line: "syslog_facility = '{{ pg_syslog_facility }}'"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_10 | bool
   tags:
     - automated
@@ -134,9 +134,9 @@
     regexp: '^#?syslog_sequence_numbers\s*='
     line: "syslog_sequence_numbers = on"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_11 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -148,9 +148,9 @@
     regexp: '^#?syslog_split_messages\s*='
     line: "syslog_split_messages = on"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_12 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -162,9 +162,9 @@
     regexp: '^#?syslog_ident\s*='
     line: "syslog_ident = 'postgres'"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_13 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -176,9 +176,9 @@
     regexp: '^#?log_min_messages\s*='
     line: "log_min_messages = warning"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_14 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -190,9 +190,9 @@
     regexp: '^#?log_min_error_statement\s*='
     line: "log_min_error_statement = error"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_15 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -204,9 +204,9 @@
     regexp: '^#?debug_print_parse\s*='
     line: "debug_print_parse = off"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_16 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -218,9 +218,9 @@
     regexp: '^#?debug_print_rewritten\s*='
     line: "debug_print_rewritten = off"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_17 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -232,9 +232,9 @@
     regexp: '^#?debug_print_plan\s*='
     line: "debug_print_plan = off"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_18 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -246,9 +246,9 @@
     regexp: '^#?debug_pretty_print\s*='
     line: "debug_pretty_print = on"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_19 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -260,9 +260,9 @@
     regexp: '^#?log_connections\s*='
     line: "log_connections = on"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_20 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -274,9 +274,9 @@
     regexp: '^#?log_disconnections\s*='
     line: "log_disconnections = on"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_21 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -288,9 +288,9 @@
     regexp: '^#?log_error_verbosity\s*='
     line: "log_error_verbosity = verbose"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_22 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -302,9 +302,9 @@
     regexp: '^#?log_hostname\s*='
     line: "log_hostname = off"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_23 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -316,9 +316,9 @@
     regexp: '^#?log_line_prefix\s*='
     line: "log_line_prefix = '{{ pg_log_line_prefix }}'"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_24 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -330,7 +330,7 @@
     regexp: '^#?log_statement\s*='
     line: "log_statement = '{{ pg_log_statement }}'"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_25 | bool
   tags:
     - automated
@@ -344,9 +344,9 @@
     regexp: '^#?log_timezone\s*='
     line: "log_timezone = '{{ pg_log_timezone }}'"
   become: true
-  notify: reload-postgresql
+  notify: Reload-postgresql
   when: cis_postgresql_17_rule_3_1_26 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_3
@@ -359,10 +359,9 @@
         name: postgresql-17-pgaudit
         state: present
 
-    - name: "SECTION 3 | 3.2 | Get current shared_preload_libraries"
+    - name: "SECTION 3 | 3.2 | Get current shared_preload_libraries from config"
       ansible.builtin.shell: |
-        psql -t -c "SHOW shared_preload_libraries;" | tr -d ' '
-      become_user: "{{ postgres_user }}"
+        grep -E "^shared_preload_libraries\s*=" "{{ pg_conf_file }}" | sed "s/.*=\s*['\"]*//" | sed "s/['\"].*$//" | tr -d ' '
       register: current_preload_libs
       changed_when: false
       failed_when: false
@@ -373,7 +372,7 @@
         regexp: '^#?shared_preload_libraries\s*='
         line: "shared_preload_libraries = 'pgaudit'"
         state: present
-      notify: restart-postgresql
+      notify: Restart-postgresql
       when: current_preload_libs.stdout | length == 0
 
     - name: "SECTION 3 | 3.2 | Append pgaudit to existing libraries"
@@ -382,7 +381,7 @@
         regexp: '^shared_preload_libraries\s*='
         line: "shared_preload_libraries = '{{ current_preload_libs.stdout }},pgaudit'"
         state: present
-      notify: restart-postgresql
+      notify: Restart-postgresql
       when:
         - current_preload_libs.stdout | length > 0
         - "'pgaudit' not in current_preload_libs.stdout"
@@ -393,7 +392,7 @@
         regexp: '^#?pgaudit\.log\s*='
         line: "pgaudit.log = 'ddl,write'"
         state: present
-      notify: restart-postgresql
+      notify: Restart-postgresql
   become: true
   when: cis_postgresql_17_rule_3_2 | bool
   tags:

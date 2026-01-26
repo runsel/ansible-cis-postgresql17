@@ -6,29 +6,29 @@ postgres_user: "postgres"
 postgres_group: "postgres"
 
 # SECTION 3: Specific vars
-pg_log_destination: "stderr" #rule 3.1.2
-pg_log_directory: "/var/log/postgresql" #rule 3.1.4
-pg_log_filename: "postgresql-%y%m%d.log" #rule 3.1.5
-pg_log_rotation_age: "1d" #rule 3.1.8
-pg_log_rotation_size: "1GB" #rule 3.1.9
-pg_syslog_facility: "LOCAL0" #rule 3.1.10
-pg_log_line_prefix: "%m [%r] [%p]: [%l-1] %u@%d,app=%a,e=%e " #rule 3.1.24
-pg_log_statement: "ddl" #rule 3.1.25
-pg_log_timezone: "UTC" #rule 3.1.26
+pg_log_destination: "stderr" # rule 3.1.2
+pg_log_directory: "/var/log/postgresql" # rule 3.1.4
+pg_log_filename: "postgresql-%y%m%d.log" # rule 3.1.5
+pg_log_rotation_age: "1d" # rule 3.1.8
+pg_log_rotation_size: "1GB" # rule 3.1.9
+pg_syslog_facility: "LOCAL0" # rule 3.1.10
+pg_log_line_prefix: "%m [%r] [%p]: [l-%l] %u@%d,app=%a,e=%e " # rule 3.1.24
+pg_log_statement: "ddl" # rule 3.1.25
+pg_log_timezone: "UTC" # rule 3.1.26
 
 # SECTION 5: Specific vars
-pg_listen_addresses: "localhost" #rule 5.2
-pg_allowed_hosts: ["192.168.56.2/32", "10.17.8.0/24"] #rule 5.4
+pg_listen_addresses: "10.17.8.2" # rule 5.2
+pg_allowed_hosts: ["192.168.56.2/32", "10.17.8.0/24"] # rule 5.4 (Change to your allowed hosts)
 
 # SECTION 6: Specific vars
-pg_ssl: "on" #rule 6.8
-pg_ssl_cert_file: "/etc/postgresql/ssl/server.crt" #rule 6.8
-pg_ssl_key_file: "/etc/postgresql/ssl/server.key" #rule 6.8
-pg_ssl_ca_file: "/etc/postgresql/ssl/ca.crt" #rule 6.8
-pg_ssl_generate_self_signed: true #rule 6.8 (Generate self-signed cert if true)
-pg_tls_version: "TLSv1.3" #rule 6.9
-pg_ssl_ciphers: "TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256,TLS_AES_128_CCM_SHA256,TLS_CHACHA20_POLY1305_SHA256,ECDHE-ECDSA-AES256-CCM,ECDHE-ECDSA-AES128-CCM,DHE-RSA-AES256-CCM,DHE-RSA-AES128-CCM,ECDHE-RSA-AES256-GCM-SHA384,ECDHE-RSA-AES128-GCM-SHA256,ECDHE-ECDSA-AES256-GCM-SHA384,ECDHE-ECDSA-AES128-GCM-SHA256,DHE-DSS-AES256-GCM-SHA384,DHE-DSS-AES128-GCM-SHA256,DHE-RSA-AES256-GCM-SHA384,DHE-RSA-AES128-GCM-SHA256" #rule 6.10
+pg_ssl: "on" # rule 6.8
+pg_ssl_cert_file: "/etc/postgresql/ssl/server.crt" # rule 6.8
+pg_ssl_key_file: "/etc/postgresql/ssl/server.key" # rule 6.8
+pg_ssl_ca_file: "/etc/postgresql/ssl/ca.crt" # rule 6.8
+pg_ssl_generate_self_signed: true # rule 6.8 (Generate self-signed cert if true)
+pg_tls_version: "TLSv1.3" # rule 6.9
+pg_ssl_ciphers: "TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256,TLS_AES_128_CCM_SHA256,TLS_CHACHA20_POLY1305_SHA256,ECDHE-ECDSA-AES256-CCM,ECDHE-ECDSA-AES128-CCM,DHE-RSA-AES256-CCM,DHE-RSA-AES128-CCM,ECDHE-RSA-AES256-GCM-SHA384,ECDHE-RSA-AES128-GCM-SHA256,ECDHE-ECDSA-AES256-GCM-SHA384,ECDHE-ECDSA-AES128-GCM-SHA256,DHE-DSS-AES256-GCM-SHA384,DHE-DSS-AES128-GCM-SHA256,DHE-RSA-AES256-GCM-SHA384,DHE-RSA-AES128-GCM-SHA256" # rule 6.10
 
 # SECTION 7: Specific vars
-pg_wal_command: "cd .." #rule 7.4
-pg_archive_lib: '' #rule 7.5 (Leave empty if not using a library)
+pg_wal_command: "cd .." # rule 7.4
+pg_archive_lib: '' # rule 7.5 (Leave empty if not using a library)

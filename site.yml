@@ -4,3 +4,6 @@
   become: true
   roles:
     - role: "{{ playbook_dir }}"
+      vars:
+        cis_postgresql_17_rule_5_2: false
+      

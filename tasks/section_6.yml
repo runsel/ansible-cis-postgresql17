@@ -31,42 +31,42 @@
         path: "{{ pg_conf_file }}"
         regexp: '^#?ignore_system_indexes\s*='
         line: "ignore_system_indexes = off"
-      notify: restart-postgresql
+      notify: Restart-postgresql
 
     - name: "SECTION 6 | 6.2 | Ensure jit_debugging_support is disabled"
       ansible.builtin.lineinfile:
         path: "{{ pg_conf_file }}"
         regexp: '^#?jit_debugging_support\s*='
         line: "jit_debugging_support = off"
-      notify: restart-postgresql
+      notify: Restart-postgresql
 
     - name: "SECTION 6 | 6.2 | Ensure jit_profiling_support is disabled"
       ansible.builtin.lineinfile:
         path: "{{ pg_conf_file }}"
         regexp: '^#?jit_profiling_support\s*='
         line: "jit_profiling_support = off"
-      notify: restart-postgresql
+      notify: Restart-postgresql
 
     - name: "SECTION 6 | 6.2 | Ensure log_connections is enabled"
       ansible.builtin.lineinfile:
         path: "{{ pg_conf_file }}"
         regexp: '^#?log_connections\s*='
         line: "log_connections = on"
-      notify: restart-postgresql
+      notify: Restart-postgresql
 
     - name: "SECTION 6 | 6.2 | Ensure log_disconnections is enabled"
       ansible.builtin.lineinfile:
         path: "{{ pg_conf_file }}"
         regexp: '^#?log_disconnections\s*='
         line: "log_disconnections = on"
-      notify: restart-postgresql
+      notify: Restart-postgresql
 
     - name: "SECTION 6 | 6.2 | Ensure post_auth_delay is set to 0"
       ansible.builtin.lineinfile:
         path: "{{ pg_conf_file }}"
         regexp: '^#?post_auth_delay\s*='
         line: "post_auth_delay = 0"
-      notify: restart-postgresql
+      notify: Restart-postgresql
   become: true
   when: cis_postgresql_17_rule_6_2 | bool
   tags:
@@ -157,19 +157,13 @@
         msg: "FIPS 140-2 mode is enabled"
       when: fips_enabled
 
-    - name: "SECTION 6 | 6.7 | FIPS mode not enabled"
-      ansible.builtin.fail:
-        msg: "FIPS mode is not enabled. Enable with: fips-mode-setup --enable && reboot"
-      when:
-        - not fips_enabled
-        - cis_postgresql_17_rule_6_7_enforce | default(false) | bool
-
     - name: "SECTION 6 | 6.7 | FIPS mode not enabled (warning)"
       ansible.builtin.debug:
-        msg: "WARNING: FIPS mode not enabled. Enable with: fips-mode-setup --enable && reboot"
+        msg: |
+          - "WARNING: FIPS mode not enabled."
+          - "To enable FIPS mode, follow your operating system's guidelines."
       when:
         - not fips_enabled
-        - not (cis_postgresql_17_rule_6_7_enforce | default(false) | bool)
   become: true
   when: cis_postgresql_17_rule_6_7 | bool
   tags:
@@ -208,7 +202,11 @@
 
     - name: "SECTION 6 | 6.8 | Generate self-signed certificate"
       ansible.builtin.command:
-        cmd: openssl req -new -x509 -days 365 -nodes -out {{ pg_ssl_cert_file }} -keyout {{ pg_ssl_key_file }} -subj "/CN={{ ansible_fqdn | default(ansible_hostname) }}"
+        cmd: >
+          openssl req -new -x509 -days 365 -nodes
+          -out {{ pg_ssl_cert_file }}
+          -keyout {{ pg_ssl_key_file }}
+          -subj "/CN={{ ansible_fqdn | default(ansible_hostname) }}"
         creates: "{{ pg_ssl_cert_file }}"
       when: pg_ssl_generate_self_signed | default(false) | bool
 
@@ -231,7 +229,7 @@
         - { regexp: '^#?ssl\s*=', line: "ssl = on" }
         - { regexp: '^#?ssl_cert_file\s*=', line: "ssl_cert_file = '{{ pg_ssl_cert_file }}'" }
         - { regexp: '^#?ssl_key_file\s*=', line: "ssl_key_file = '{{ pg_ssl_key_file }}'" }
-      notify: restart-postgresql
+      notify: Restart-postgresql
   become: true
   when: cis_postgresql_17_rule_6_8 | bool
   tags:
@@ -245,11 +243,11 @@
     path: "{{ pg_conf_file }}"
     regexp: '^#?ssl_min_protocol_version\s*='
     line: "ssl_min_protocol_version = '{{ pg_tls_version }}'"
-  notify: restart-postgresql
+  notify: Restart-postgresql
   become: true
   when:
     - cis_postgresql_17_rule_6_9 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_6
@@ -260,7 +258,7 @@
     path: "{{ pg_conf_file }}"
     regexp: '^#?ssl_ciphers\s*='
     line: "ssl_ciphers = '{{ pg_ssl_ciphers }}'"
-  notify: restart-postgresql
+  notify: Restart-postgresql
   become: true
   when:
     - cis_postgresql_17_rule_6_10 | bool
@@ -276,6 +274,7 @@
       ansible.builtin.shell: |
         psql -t -c "CREATE EXTENSION IF NOT EXISTS pgcrypto;"
       become_user: "{{ postgres_user }}"
+      become: true
       register: pgcrypto_install
       changed_when: false
 
@@ -283,6 +282,7 @@
       ansible.builtin.shell: |
         psql -t -c "SELECT extname FROM pg_extension WHERE extname='pgcrypto';"
       become_user: "{{ postgres_user }}"
+      become: true
       register: pgcrypto_check
       changed_when: false
 

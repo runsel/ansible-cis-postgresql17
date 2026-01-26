@@ -44,27 +44,28 @@
         path: "{{ pg_conf_file }}"
         regexp: '^#?listen_addresses\s*='
         line: "listen_addresses = '{{ pg_listen_addresses }}'"
-      notify: restart-postgresql
+      notify: Restart-postgresql
 
     - name: "SECTION 5 | 5.2 | Verify listen_addresses is set correctly"
       ansible.builtin.shell: |
         grep -E '^listen_addresses\s*=' {{ pg_conf_file }}
       register: verify_listen_addresses
       become_user: "{{ postgres_user }}"
+      become: true
       changed_when: false
-      check_mode: no
+      check_mode: false
 
     - name: "SECTION 5 | 5.2 | Failing if listen_addresses is set to wildcard/public"
       ansible.builtin.fail:
         msg:
-          - "SECURITY WARNING: Listen addresses is set to a wildcard or public address, which is not recommended for security reasons."
+          - "SECURITY WARNING: Listen addresses is set to a wildcard or 0.0.0.0/0, which is not recommended for security reasons."
           - "Current setting: {{ verify_listen_addresses.stdout }}"
-          - "Please set listen_addresses to specific IP addresses/subnet or 'localhost' only."
+          - "Please set listen_addresses to specific IP addresses or 'localhost' only."
       when: "'*' in verify_listen_addresses.stdout or '0.0.0.0' in verify_listen_addresses.stdout"
-  become: true
   when: cis_postgresql_17_rule_5_2 | bool
+  become: true
   tags:
-    - manual
+    - automated
     - cis_postgresql_17
     - section_5
     - rule_5_2
@@ -76,7 +77,7 @@
         path: "{{ pg_hba_file }}"
         regexp: '^local\s+all\s+all\s+(trust|password|md5)(\s|$)'
         state: absent
-      notify: restart-postgresql
+      notify: Restart-postgresql
 
     - name: "SECTION 5 | 5.3 | Ensure secure local auth entry exists"
       ansible.builtin.lineinfile:
@@ -84,7 +85,7 @@
         regexp: '^local\s+all\s+all\s+peer(\s|$)'
         line: "local   all             all                                     peer"
         state: present
-      notify: restart-postgresql
+      notify: Restart-postgresql
   become: true
   when: cis_postgresql_17_rule_5_3 | bool
   tags:
@@ -100,7 +101,7 @@
         path: "{{ pg_hba_file }}"
         regexp: '^host\s+all\s+all\s+'
         state: absent
-      notify: restart-postgresql
+      notify: Restart-postgresql
 
     - name: "SECTION 5 | 5.4 | Ensure secure host auth entry configured for allowed hosts"
       ansible.builtin.lineinfile:
@@ -109,13 +110,14 @@
         line: "host    all             all             {{ item }}            scram-sha-256"
         state: present
       loop: "{{ pg_allowed_hosts }}"
-      notify: restart-postgresql
+      notify: Restart-postgresql
 
     - name: "SECTION 5 | 5.4 | Check for insecure host entries"
       ansible.builtin.shell: |
         grep -E '^host(ssl|nossl)?\s+\S+\s+\S+\s+\S+\s+(trust|password|md5)' {{ pg_hba_file }}
       register: insecure_host_entries
       become_user: "{{ postgres_user }}"
+      become: true
       failed_when: false
       changed_when: false
 
@@ -160,11 +162,10 @@
   block:
     - name: "SECTION 5 | 5.6 | Get current shared_preload_libraries"
       ansible.builtin.shell: |
-        psql -t -c "SHOW shared_preload_libraries;" | tr -d ' '
+        grep -E "^shared_preload_libraries\s*=" "{{ pg_conf_file }}" | sed "s/.*=\s*['\"]*//" | sed "s/['\"].*$//" | tr -d ' '
       register: current_preload_libs
-      become_user: "{{ postgres_user }}"
-      failed_when: false
       changed_when: false
+      failed_when: false
 
     - name: "SECTION 5 | 5.6 | Set passwordcheck when no libraries configured"
       ansible.builtin.lineinfile:
@@ -172,7 +173,7 @@
         regexp: '^#?shared_preload_libraries\s*='
         line: "shared_preload_libraries = 'passwordcheck'"
         state: present
-      notify: restart-postgresql
+      notify: Restart-postgresql
       when: current_preload_libs.stdout | length == 0
 
     - name: "SECTION 5 | 5.6 | Append passwordcheck to existing libraries"
@@ -181,7 +182,7 @@
         regexp: '^shared_preload_libraries\s*='
         line: "shared_preload_libraries = '{{ current_preload_libs.stdout }},passwordcheck'"
         state: present
-      notify: restart-postgresql
+      notify: Restart-postgresql
       when:
         - current_preload_libs.stdout | length > 0
         - "'passwordcheck' not in current_preload_libs.stdout"
