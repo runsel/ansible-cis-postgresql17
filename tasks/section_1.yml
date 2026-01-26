@@ -5,12 +5,13 @@
 - name: "SECTION 1 | 1.1 | Ensure packages are obtained from authorized repositories"
   block:
     - name: "SECTION 1 | 1.1 | Get enabled repositories"
-      ansible.builtin.shell: apt-cache policy
+      ansible.builtin.command: apt-cache policy
       register: repo_list
       changed_when: false
 
     - name: "SECTION 1 | 1.1 | Get installed PostgreSQL packages and their source"
-      ansible.builtin.shell: dpkg -l | grep -i postgres | awk '{print $2}'
+      ansible.builtin.shell: |
+        dpkg -l | grep -i postgres | awk '{print $2}'
       register: pg_packages
       changed_when: false
 
@@ -36,7 +37,8 @@
 - name: "SECTION 1 | 1.2 | Install only required packages"
   block:
     - name: "SECTION 1 | 1.2 | List all installed PostgreSQL-related packages"
-      ansible.builtin.shell: dpkg -l | grep -i postgres | awk '{print $2}' | sort
+      ansible.builtin.shell: |
+        dpkg -l | grep -i postgres | awk '{print $2}' | sort
       register: all_pg_packages
       changed_when: false
 

@@ -22,7 +22,7 @@
     path: "{{ pg_conf_file }}"
     regexp: '^#?log_replication_commands\s*='
     line: "log_replication_commands = on"
-  notify: reload-postgresql
+  notify: Reload-postgresql
   become: true
   when: cis_postgresql_17_rule_7_2 | bool
   tags:
@@ -51,21 +51,21 @@
         path: "{{ pg_conf_file }}"
         regexp: '^#?archive_mode\s*='
         line: "archive_mode = on"
-      notify: restart-postgresql
+      notify: Restart-postgresql
 
     - name: "SECTION 7 | 7.4 | Set archive_command to a valid command"
       ansible.builtin.lineinfile:
         path: "{{ pg_conf_file }}"
         regexp: '^#?archive_command\s*='
         line: "archive_command = '{{ pg_wal_command }}'"
-      notify: reload-postgresql
+      notify: Reload-postgresql
 
     - name: "SECTION 7 | 7.4 | Set archive_library if specified"
       ansible.builtin.lineinfile:
         path: "{{ pg_conf_file }}"
         regexp: '^#?archive_library\s*='
         line: "archive_library = '{{ pg_archive_lib }}'"
-      notify: reload-postgresql
+      notify: Reload-postgresql
   become: true
   when: cis_postgresql_17_rule_7_4 | bool
   tags:
@@ -78,7 +78,8 @@
   ansible.builtin.debug:
     msg:
       - "### MANUAL REVIEW REQUIRED ###"
-      - "Verify streaming replication parameters such as synchronous_standby_names, max_wal_senders, and wal_level are configured according to your replication setup."
+      - "Verify streaming replication parameters such as synchronous_standby_names,"
+      - "max_wal_senders, and wal_level are configured according to your replication setup."
       - "Recommendation: Adjust these parameters based on your specific replication architecture and requirements."
   when: cis_postgresql_17_rule_7_5 | bool
   tags:

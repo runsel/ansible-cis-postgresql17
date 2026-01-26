@@ -10,11 +10,11 @@
       register: postgres_shadow
       changed_when: false
 
-    - name: "SECTION 4 | 4.1 | Lock {{ postgres_user }} user if not locked"
-      ansible.builtin.user: 
+    - name: "SECTION 4 | 4.1 | Lock user if not locked {{ postgres_user }}"
+      ansible.builtin.user:
         name: "{{ postgres_user }}"
-        password_lock: yes
-      when: 
+        password_lock: true
+      when:
         - postgres_shadow.stdout != '!'
         - postgres_shadow.stdout != '*'
   become: true
@@ -26,18 +26,12 @@
     - rule_4_1
 
 - name: "SECTION 4 | 4.2 | Ensure sudo is configured correctly for dba group"
-  block:
-    - name: "SECTION 4 | 4.2 | Configure dba group to sudo as postgres"
-      ansible.builtin.lineinfile:
-        path: /etc/sudoers.d/postgres
-        regexp: '^%dba ALL='
-        line: '%dba ALL=(postgres) PASSWD: ALL'
-        create: true
-
-    - name: "SECTION 4 | 4.2 | Set file permissions for /etc/sudoers.d/postgres"
-      ansible.builtin.file:
-        path: /etc/sudoers.d/postgres
-        mode: '0600'
+  ansible.builtin.lineinfile:
+    path: /etc/sudoers.d/postgres
+    regexp: '^%dba ALL='
+    line: '%dba ALL=(postgres) PASSWD: ALL'
+    create: true
+    mode: '0440'
   become: true
   when: cis_postgresql_17_rule_4_2 | bool
   tags:
@@ -52,17 +46,18 @@
       ansible.builtin.shell: |
         psql -t -c "SELECT rolname FROM pg_roles WHERE rolsuper IS TRUE;" 2>/dev/null
       become_user: "{{ postgres_user }}"
+      become: true
       register: superusers
       changed_when: false
 
-    - name: "SECTION 4 | 4.3 | REVIEW - Verify only {{ postgres_user }} has superuser"
+    - name: "SECTION 4 | 4.3 | REVIEW - Verify only specific user has superuser"
       ansible.builtin.debug:
         msg:
           - "### MANUAL REVIEW REQUIRED ###"
           - "Superuser roles:"
           - "{{ superusers.stdout_lines }}"
           - ""
-          - "Only '{{ postgres_user }}' should be superuser"
+          - "Only 'specific user' should be superuser"
           - "Fix: ALTER ROLE <name> NOSUPERUSER NOCREATEROLE NOCREATEDB;"
   when: cis_postgresql_17_rule_4_3 | bool
   become: true
@@ -90,14 +85,15 @@
     - name: "SECTION 4 | 4.5 | List SECURITY DEFINER functions"
       ansible.builtin.shell: |
         psql -t -c "
-          SELECT nspname || '.' || proname 
-          FROM pg_proc p 
-          JOIN pg_namespace n ON p.pronamespace = n.oid 
-          JOIN pg_authid a ON a.oid = p.proowner 
-          WHERE prosecdef = true 
+          SELECT nspname || '.' || proname
+          FROM pg_proc p
+          JOIN pg_namespace n ON p.pronamespace = n.oid
+          JOIN pg_authid a ON a.oid = p.proowner
+          WHERE prosecdef = true
           AND nspname NOT IN ('pg_catalog','information_schema')
           AND proname NOT LIKE 'pgaudit%';" 2>/dev/null
       become_user: "{{ postgres_user }}"
+      become: true
       register: secdef_functions
       changed_when: false
 
@@ -115,13 +111,14 @@
         psql -c "ALTER FUNCTION {{ item }} SECURITY INVOKER;"
       loop: "{{ secdef_functions.stdout_lines }}"
       become_user: "{{ postgres_user }}"
+      become: true
       when: secdef_functions.stdout_lines | length > 0 and secdef_functions.stdout_lines[0] != ''
       register: alter_results
       changed_when: "'ALTER FUNCTION' in alter_results.stdout"
       ignore_errors: true
   become: true
   when: cis_postgresql_17_rule_4_5 | bool
-  tags: 
+  tags:
     - automated
     - cis_postgresql_17
     - section_4
@@ -139,6 +136,7 @@
           GROUP BY table_schema, table_name
           ORDER BY table_schema, table_name;" 2>/dev/null | grep -v '^$'
       become_user: "{{ postgres_user }}"
+      become: true
       register: table_privs
       changed_when: false
       failed_when: false
@@ -161,6 +159,7 @@
         table_schema: "{{ item.split('|')[0] | trim }}"
         table_name: "{{ item.split('|')[1] | trim }}"
       become_user: "{{ postgres_user }}"
+      become: true
       when: item | trim | length > 0
       register: revoke_results
       changed_when: "'REVOKE' in revoke_results.stdout"
@@ -183,6 +182,7 @@
           WHERE rolbypassrls = true
             AND rolname != '{{ postgres_user }}';" 2>/dev/null
       become_user: "{{ postgres_user }}"
+      become: true
       register: bypass_rls_roles
       changed_when: false
 
@@ -191,6 +191,7 @@
         psql -c "ALTER ROLE {{ item }} NOBYPASSRLS;"
       loop: "{{ bypass_rls_roles.stdout_lines }}"
       become_user: "{{ postgres_user }}"
+      become: true
       when:
         - bypass_rls_roles.stdout_lines | length > 0
         - bypass_rls_roles.stdout_lines[0] != ''
@@ -206,6 +207,7 @@
           WHERE relrowsecurity = false
             AND schemaname NOT IN ('pg_catalog', 'information_schema');" 2>/dev/null
       become_user: "{{ postgres_user }}"
+      become: true
       register: tables_without_rls
       changed_when: false
 
@@ -242,37 +244,54 @@
 
 - name: "SECTION 4 | 4.8 | Ensure the set_user extension is installed"
   block:
+    - name: "SECTION 4 | 4.8 | Ensure the set_user extension is installed"
+      ansible.builtin.package:
+        name: postgresql-17-set-user
+        state: present
+
+    - name: "SECTION 4 | 4.8 | Get current shared_preload_libraries from config"
+      ansible.builtin.shell: |
+        grep -E "^shared_preload_libraries\s*=" "{{ pg_conf_file }}" | sed "s/.*=\s*['\"]*//" | sed "s/['\"].*$//" | tr -d ' '
+      register: current_preload_libs
+      changed_when: false
+      failed_when: false
+
+    - name: "SECTION 4 | 4.8 | Set set_user when no libraries configured"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_file }}"
+        regexp: '^#?shared_preload_libraries\s*='
+        line: "shared_preload_libraries = 'set_user'"
+        state: present
+      notify: Restart-postgresql
+      when: current_preload_libs.stdout | length == 0
+
+    - name: "SECTION 4 | 4.8 | Append set_user to existing libraries"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_file }}"
+        regexp: '^shared_preload_libraries\s*='
+        line: "shared_preload_libraries = '{{ current_preload_libs.stdout }},set_user'"
+        state: present
+      notify: Restart-postgresql
+      when:
+        - current_preload_libs.stdout | length > 0
+        - "'set_user' not in current_preload_libs.stdout"
+
     - name: "SECTION 4 | 4.8 | Check if set_user extension is installed"
       ansible.builtin.shell: |
         psql -t -c "SELECT extname FROM pg_extension WHERE extname = 'set_user';" 2>/dev/null
       become_user: "{{ postgres_user }}"
+      become: true
       register: set_user_check
       changed_when: false
 
-    - name: "SECTION 4 | 4.8 | Install set_user OS package if not present"
-      ansible.builtin.package:
-        name: postgresql-17-set-user
-        state: present
-      when:
-        - set_user_check.stdout.strip() == ''
-
-    - name: "SECTION 4 | 4.8 | Install set_user extension if not present"
+    - name: "SECTION 4 | 4.8 | Create set_user extension if not present"
       ansible.builtin.shell: |
         psql -c "CREATE EXTENSION set_user;"
       become_user: "{{ postgres_user }}"
-      when: set_user_check.stdout.strip() == ''
+      become: true
+      when: set_user_check.stdout | trim == ''
       register: install_set_user
       changed_when: "'CREATE EXTENSION' in install_set_user.stdout"
-      ignore_errors: true
-
-    - name: "SECTION 4 | 4.8 | Warn if set_user extension could not be installed"
-      ansible.builtin.debug:
-        msg: "WARNING: set_user extension could not be installed. Ensure the package is available on the OS."
-      when:
-        - set_user_check.stdout.strip() == ''
-        - install_set_user is defined
-        - install_set_user.rc is defined
-        - install_set_user.rc != 0
   become: true
   when: cis_postgresql_17_rule_4_8 | bool
   tags:

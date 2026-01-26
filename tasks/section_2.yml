@@ -4,25 +4,25 @@
 
 - name: "SECTION 2 | 2.1 | Ensure the file permissions mask is correct"
   block:
-    - name: "SECTION 2 | 2.1 | Check which postgres profile files exist"
-      ansible.builtin.stat:
-        path: "{{ item }}"
-      loop:
-        - "{{ pg_home_dir }}/.bashrc"
-        - "{{ pg_home_dir }}/.bash_profile"
-        - "{{ pg_home_dir }}/.profile"
-      register: postgres_profile_files
-
-    - name: "SECTION 2 | 2.1 | Set umask in existing profile files"
+    - name: "SECTION 2 | 2.1 | Set umask in .bashrc"
       ansible.builtin.lineinfile:
-        path: "{{ item.stat.path }}"
+        path: "{{ pg_home_dir }}/.bashrc"
         line: "umask 0077"
         regexp: '^umask'
+        create: true
         owner: "{{ postgres_user }}"
         group: "{{ postgres_user }}"
-        mode: '0644'
-      loop: "{{ postgres_profile_files.results }}"
-      when: item.stat.exists
+        mode: '0600'
+
+    - name: "SECTION 2 | 2.1 | Set umask in .bash_profile"
+      ansible.builtin.lineinfile:
+        path: "{{ pg_home_dir }}/.bash_profile"
+        line: "umask 0077"
+        regexp: '^umask'
+        create: true
+        owner: "{{ postgres_user }}"
+        group: "{{ postgres_user }}"
+        mode: '0600'
   become: true
   when: cis_postgresql_17_rule_2_1 | bool
   tags:
@@ -74,7 +74,7 @@
       loop: "{{ psql_history_files.files }}"
       when: not item.islnk
 
-    - name: "SECTION 2 | 2.3 | Create .psql_history symlink to /dev/null for {{ postgres_user }} user"
+    - name: "SECTION 2 | 2.3 | Create .psql_history symlink to /dev/null for postgressql user"
       ansible.builtin.file:
         src: /dev/null
         dest: "~{{ postgres_user }}/.psql_history"

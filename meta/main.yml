@@ -11,9 +11,6 @@ galaxy_info:
   namespace: runsel
   platforms:
     - name: Ubuntu
-      versions:
-        - jammy
-        - noble
   galaxy_tags:
     - system
     - security

@@ -2,12 +2,12 @@
 # handlers/main.yml
 # Handlers for PostgreSQL management
 
-- name: restart-postgresql
+- name: Restart-postgresql
   ansible.builtin.service:
     name: "{{ pgsql_service }}"
     state: restarted
 
-- name: reload-postgresql
+- name: Reload-postgresql
   ansible.builtin.service:
     name: "{{ pgsql_service }}"
     state: reloaded
