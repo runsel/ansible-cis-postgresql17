@@ -1,5 +1,4 @@
 # Ansible CIS PostgreSQL 17
-
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Ansible Role](https://img.shields.io/badge/Ansible%20Role-cis__postgresql__17-blue)](https://galaxy.ansible.com/runsel/cis_postgresql_17)
 ![Support](https://img.shields.io/badge/Support%20OS-Ubuntu-orange)
@@ -7,11 +6,9 @@
 An Ansible role to automate CIS (Center for Internet Security) benchmark hardening for PostgreSQL 17.
 
 ## Overview
-
 This role implements security controls from the [CIS PostgreSQL 17 Benchmark v1.0.0](https://www.cisecurity.org/benchmark/postgresql/), helping system administrators, DevOps engineers, and security teams harden PostgreSQL 17 installations according to industry best practices.
 
 ## Requirements
-
 - **Ansible**: 2.10.0+
 - **Target OS**: Ubuntu >= 22.04
 - **PostgreSQL**: 17.x installed on target hosts
@@ -22,7 +19,7 @@ This role implements security controls from the [CIS PostgreSQL 17 Benchmark v1.
 ### From Ansible Galaxy
 
 ```bash
-soon...
+ansible-galaxy role install runsel.cis_postgresql_17
 ```
 
 ### From Git
@@ -85,7 +82,7 @@ See [defaults/main.yml](defaults/main.yml) for all available rule variables.
         cis_postgresql_17_section_7: false
 
         # Custom network settings
-        pg_listen_addresses: "0.0.0.0"
+        pg_listen_addresses: "10.17.8.2"
         pg_allowed_hosts:
           - "10.0.0.0/8"
 
@@ -115,7 +112,6 @@ See [defaults/main.yml](defaults/main.yml) for all available rule variables.
 ```
 
 ## Testing
-
 A Vagrantfile is included for local testing:
 
 ```bash
@@ -124,14 +120,10 @@ ansible-playbook -i inventory site.yml
 ```
 
 ## License
-
 MIT - See [LICENSE](LICENSE) for details.
 
 ## Author
-
-**Hendrik Agung**
-- Email: me@runsel.id
+**Hendrik Agung:** me@runsel.id
 
 ## Contributing
-
 Contributions and feedback are welcome! Please open an issue or submit a pull request.
